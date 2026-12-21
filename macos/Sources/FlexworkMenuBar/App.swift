@@ -72,6 +72,9 @@ struct MenuPanel: View {
         .padding(14)
         .frame(width: 540, height: 620)
         .disabled(store.busy)
+        // 로그인 시 한 번 불러온 주를 계속 들고 있어서, 앱을 켜 둔 채 주가 바뀌면
+        // "이번 주" 탭에 지난주가 남아 있었다. 패널을 열 때마다 확인해 바로잡는다.
+        .onAppear { store.refreshIfWeekChanged() }
     }
 
     // MenuBarExtra(.window)의 패널은 비활성 NSPanel이라, 거기서 띄운 SwiftUI .alert은
