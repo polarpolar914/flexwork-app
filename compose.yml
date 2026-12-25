@@ -9,6 +9,9 @@ services:
     ports:
       - "0.0.0.0:3001:3001"
     env_file: /etc/apps/flexwork.env
+    environment:
+      # "This week" is computed in local time; in UTC it is last week until 09:00 on Mondays.
+      TZ: Asia/Seoul
     volumes:
       - /var/lib/flexwork/data:/app/data
       - /var/lib/flexwork/logs:/app/logs
