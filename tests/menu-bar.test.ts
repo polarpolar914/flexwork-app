@@ -1,7 +1,7 @@
 import { printHTML } from "../src/features/menu-bar/model/print";
 import assert from "node:assert/strict";
 import { transformDays, weekPlan } from "../src/features/menu-bar/model/plan";
-import { buildDefaultDays, DEFAULT_SETTINGS, nextMonday, totalCreditMinutes } from "../src/lib/schedule";
+import { applyHolidays, buildDefaultDays, DEFAULT_SETTINGS, nextMonday, thisMonday, totalCreditMinutes } from "../src/lib/schedule";
 import {
   applyTemplate, cleanTemplateName, lastUsedTemplate, templateDaysFrom, validTemplateDays,
 } from "../src/features/menu-bar/model/template";
@@ -91,3 +91,26 @@ assert.equal(lastUsedTemplate({ items: [myPattern], lastUsedId: "없음" }), nul
 assert.equal(cleanTemplateName("  평소 패턴  "), "평소 패턴");
 assert.equal(cleanTemplateName(123), "");
 console.log("Template checks passed");
+
+// ---- 공휴일 자동 표시 ----
+// 주의 일정을 새로 만들 때만 적용되고, 저장해 둔 주는 건드리지 않아야 한다.
+const xmasWeek = "2026-12-21"; // 월요일, 금요일이 12/25
+const xmas = { "2026-12-25": "기독탄신일" };
+const withHoliday = applyHolidays(buildDefaultDays(xmasWeek), xmas);
+assert.equal(withHoliday[4].mode, "holiday");
+assert.equal(withHoliday[4].holidayText, "공휴일");
+assert.equal(withHoliday[0].mode, "work");
+// 공휴일은 근무시간 대신 8시간으로 인정된다. 기본 일정의 금요일은 7시간 20분이라
+// 공휴일로 바뀌면 주 합계가 그만큼(40분) 늘어난다.
+assert.equal(totalCreditMinutes(buildDefaultDays(xmasWeek)), 2400);
+assert.equal(totalCreditMinutes(withHoliday), 2440);
+// 사용자가 이미 연차로 지정한 날은 공휴일로 덮어쓰지 않는다.
+const onLeave = buildDefaultDays(xmasWeek).map((day, index) =>
+  index === 4 ? { ...day, mode: "leave_full" as const } : day);
+assert.equal(applyHolidays(onLeave, xmas)[4].mode, "leave_full");
+// 저장본이 있는 주는 공휴일 정보가 와도 그대로 둔다.
+const savedXmas = weekPlan("this", [], DEFAULT_SETTINGS, null, xmas);
+assert.equal(savedXmas.periodStart, thisMonday());
+const keptEntry = { ...savedXmas, days: buildDefaultDays(savedXmas.periodStart), id: "x", createdAt: "x" };
+assert.equal(weekPlan("this", [keptEntry], DEFAULT_SETTINGS, null, xmas).days[4].mode, "work");
+console.log("Holiday checks passed");

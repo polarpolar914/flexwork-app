@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { DEFAULT_SETTINGS, type Entry, type Settings } from "./schedule";
+import type { HolidayCache, HolidayMonth } from "./holidays";
 import {
   validTemplateDays,
   type Template, type TemplateDay, type TemplateStore,
@@ -11,6 +12,7 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const ENTRIES_FILE = path.join(DATA_DIR, "entries.json");
 const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
 const TEMPLATES_FILE = path.join(DATA_DIR, "templates.json");
+const HOLIDAYS_FILE = path.join(DATA_DIR, "holidays.json");
 
 // 단일 계정의 고정 소유자 id. 제출 기록에 이 값으로 태그해 둔다.
 export const LOCAL_USER = "local";
@@ -183,6 +185,26 @@ export async function deleteTemplate(id: string): Promise<TemplateStore> {
     await writeJson(TEMPLATES_FILE, next);
     return next;
   });
+}
+
+// ---- 공휴일 조회 결과 보관 : 단일 holidays.json ----
+// 사용자 데이터가 아니라 외부 API 응답 캐시다. 지워도 다시 받아오면 그만이다.
+
+export async function getHolidayCache(): Promise<HolidayCache> {
+  const raw = await readJson<unknown>(HOLIDAYS_FILE, {});
+  if (!raw || typeof raw !== "object") return {};
+  const out: HolidayCache = {};
+  for (const [month, value] of Object.entries(raw as Record<string, unknown>)) {
+    const entry = value as Partial<HolidayMonth>;
+    if (typeof entry?.fetchedAt === "string" && entry.days && typeof entry.days === "object") {
+      out[month] = { fetchedAt: entry.fetchedAt, days: entry.days as Record<string, string> };
+    }
+  }
+  return out;
+}
+
+export async function saveHolidayCache(cache: HolidayCache): Promise<void> {
+  await withLock(HOLIDAYS_FILE, () => writeJson(HOLIDAYS_FILE, cache));
 }
 
 export function newId(): string {

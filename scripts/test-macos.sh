@@ -7,3 +7,8 @@ swiftc macos/Sources/FlexworkMenuBar/ServerAddress.swift \
     macos/Tests/FlexworkMenuBarTests/ServerAddressTests.swift \
     -o macos/.build/server-address-tests
 macos/.build/server-address-tests
+
+swiftc macos/Sources/FlexworkMenuBar/WeekDate.swift \
+    macos/Tests/FlexworkMenuBarTests/WeekDateTests.swift \
+    -o macos/.build/week-date-tests
+macos/.build/week-date-tests

@@ -250,6 +250,18 @@ export function changeMode(day: DayEntry, mode: DayMode): DayEntry {
   };
 }
 
+// 공휴일로 알려진 날을 공휴일 모드로 바꾼다. 8시간 인정은 creditMinutes가
+// holiday 모드를 보고 알아서 처리하므로 여기서는 모드만 세우면 된다.
+// 이미 근무가 아닌 날(연차 등)은 사용자가 정한 것이므로 건드리지 않는다.
+export function applyHolidays(
+  days: DayEntry[],
+  holidays: Record<string, string>
+): DayEntry[] {
+  return days.map((day) =>
+    holidays[day.date] && day.mode === "work" ? changeMode(day, "holiday") : day
+  );
+}
+
 // 잔여 시간을 마지막 근무일 종료시각으로 자동 배분 (주 40시간 맞춤)
 export type BalanceResult =
   | { ok: true; index: number; end: string; days: DayEntry[] }

@@ -104,6 +104,19 @@ final class MenuStore: ObservableObject {
         if plan == nil { run("일정을 불러왔습니다.") { try await self.loadWeek() } }
     }
 
+    // 불러온 주는 drafts에 남아 다시 요청하지 않는다. 앱이 로그인할 때 한 번 뜬 뒤
+    // 몇 주씩 떠 있으면 "이번 주"가 그때의 주에 멈춰 버리므로, 패널을 열 때마다
+    // 보관한 주가 오늘 기준의 주와 같은지 확인한다. 다르면 버리고 다시 불러온다.
+    func refreshIfWeekChanged() {
+        guard loggedIn, !busy else { return }
+        for (key, draft) in drafts where draft.periodStart != WeekDate.monday(key) {
+            drafts[key] = nil
+        }
+        guard let current = plan, current.periodStart != WeekDate.monday(week) else { return }
+        plan = nil
+        run("주가 바뀌어 일정을 새로 불러왔습니다.") { try await self.loadWeek() }
+    }
+
     func refresh() {
         run("새로 불러왔습니다.") {
             try await self.loadWeek()
